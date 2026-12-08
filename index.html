@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NCS EDM イントロドン | YouTube IFrame Prototype</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #07090e;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .neon-glow-cyan {
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.25);
+    }
+    .option-btn {
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    .option-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.12); opacity: 0; }
+      100% { transform: scale(1.12); opacity: 0; }
+    }
+    .pulse-ring {
+      animation: pulse-ring 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <!-- Background Ambient Glow -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="absolute -top-32 -left-24 w-96 h-96 rounded-full bg-cyan-500/10 blur-3xl"></div>
+    <div class="absolute top-1/2 -right-24 w-96 h-96 rounded-full bg-fuchsia-500/10 blur-3xl"></div>
+    <div class="absolute -bottom-32 left-1/3 w-96 h-96 rounded-full bg-indigo-500/10 blur-3xl"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <i data-lucide="disc-3" class="w-5 h-5 text-slate-950"></i>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-none">NCS INTRO QUIZ</h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">YouTube IFrame API Prototype</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div id="ytStatusBadge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-900 border border-slate-700/80 text-slate-300">
+          <span id="ytStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="ytStatusText">YouTube準備中...</span>
+        </div>
+        <button id="sfxToggleBtn" type="button" title="効果音 ON/OFF" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 transition-colors">
+          <i id="sfxIconOn" data-lucide="volume-2" class="w-4 h-4"></i>
+          <i id="sfxIconOff" data-lucide="volume-x" class="w-4 h-4 hidden text-slate-500"></i>
+        </button>
+        <button id="quitToSetupBtn" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-300 transition-colors">
+          終了
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 py-6 flex flex-col justify-center">
+    <!-- Toast Notification -->
+    <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900/95 border border-cyan-500/40 text-xs sm:text-sm font-medium text-cyan-100 shadow-2xl"></div>
+
+    <!-- SCREEN 1: SETUP -->
+    <section id="setupScreen" class="space-y-6">
+      <div class="glass-panel rounded-3xl p-6 sm:p-8 neon-glow-cyan text-center space-y-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          NoCopyrightSounds 定番EDM 12曲収録
+        </div>
+        <div class="space-y-2">
+          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            イントロを聴いて<br class="sm:hidden" />曲名を当てろ！
+          </h2>
+          <p class="text-sm text-slate-400 max-w-lg mx-auto leading-relaxed">
+            再生中はYouTubeプレイヤーをビジュアライザーで隠してネタバレを防止。短いイントロから名曲を当ててハイスコアを目指そう。
+          </p>
+        </div>
+
+        <!-- Settings Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left pt-2">
+          <!-- Question Count -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+            <label class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="list-ordered" class="w-3.5 h-3.5 text-cyan-400"></i> 問題数
+            </label>
+            <div class="grid grid-cols-3 gap-1.5" id="countSelector">
+              <button type="button" data-count="5" class="setting-count-btn py-2 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950">5問</button>
+              <button type="button" data-count="10" class="setting-count-btn py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">10問</button>
+              <button type="button" data-count="12" class="setting-count-btn py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">12問</button>
+            </div>
+          </div>
+
+          <!-- Intro Duration -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+            <label class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="timer" class="w-3.5 h-3.5 text-fuchsia-400"></i> 再生時間
+            </label>
+            <div class="grid grid-cols-3 gap-1.5" id="durationSelector">
+              <button type="button" data-duration="1" class="setting-duration-btn py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">1秒</button>
+              <button type="button" data-duration="3" class="setting-duration-btn py-2 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950">3秒</button>
+              <button type="button" data-duration="5" class="setting-duration-btn py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">5秒</button>
+            </div>
+          </div>
+
+          <!-- Start Position -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+            <label class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="scissors" class="w-3.5 h-3.5 text-amber-400"></i> 再生位置
+            </label>
+            <div class="grid grid-cols-2 gap-1.5" id="modeSelector">
+              <button type="button" data-mode="intro" class="setting-mode-btn py-2 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950">0秒〜</button>
+              <button type="button" data-mode="drop" class="setting-mode-btn py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">サビ付近</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button id="startGameBtn" type="button" class="w-full sm:w-auto px-10 py-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-fuchsia-500 hover:brightness-110 text-slate-950 font-black text-base tracking-wide shadow-xl shadow-cyan-500/25 transition-all flex items-center justify-center gap-2 mx-auto">
+            <i data-lucide="play" class="w-5 h-5 fill-slate-950"></i>
+            クイズを始める
+          </button>
+          <p class="text-[11px] text-slate-500 mt-3">
+            ※再生ボタンを押すことでブラウザの自動再生制限を解除し、YouTube音源を再生します
+          </p>
+        </div>
+      </div>
+
+      <!-- Track Pool Preview -->
+      <div class="glass-panel rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="music" class="w-3.5 h-3.5 text-cyan-400"></i> 収録トラック一覧（12曲）
+          </h3>
+          <span class="text-[11px] text-slate-500">NCS / 公式アーティスト音源</span>
+        </div>
+        <div id="trackPoolGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: PLAY -->
+    <section id="playScreen" class="hidden space-y-4">
+      <!-- Top Stats Bar -->
+      <div class="glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span id="questionCounter" class="text-sm font-black text-white bg-slate-800 px-3 py-1 rounded-lg">Q 1 / 5</span>
+          <div id="comboBadge" class="hidden items-center gap-1 text-xs font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-full">
+            <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+            <span id="comboText">2 COMBO</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="text-right">
+            <div class="text-[10px] text-slate-400 uppercase font-bold">Score</div>
+            <div id="scoreDisplay" class="text-base font-black text-cyan-400 tabular-nums">0</div>
+          </div>
+          <div class="text-right min-w-[56px]">
+            <div class="text-[10px] text-slate-400 uppercase font-bold">Time</div>
+            <div id="timerDisplay" class="text-base font-black text-white tabular-nums">20.0s</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Spoiler-Free Audio Stage + YouTube Player -->
+      <div class="glass-panel rounded-3xl overflow-hidden relative">
+        <!-- Fixed Aspect Container for YouTube IFrame -->
+        <div class="relative w-full aspect-video max-h-[280px] bg-slate-950 flex items-center justify-center overflow-hidden">
+          <div id="ytPlayerMount" class="w-full h-full"></div>
+
+          <!-- Spoiler-free Visualizer Cover -->
+          <div id="spoilerCover" class="absolute inset-0 z-20 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 flex flex-col items-center justify-center p-4 transition-opacity duration-500">
+            <canvas id="spectrumCanvas" class="w-full max-w-[260px] h-[140px] mb-2"></canvas>
+
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button id="playClipBtn" type="button" class="relative px-6 py-2.5 rounded-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-sm flex items-center gap-2 shadow-lg shadow-cyan-500/30 transition-all">
+                <i id="playClipIcon" data-lucide="play" class="w-4 h-4 fill-slate-950"></i>
+                <span id="playClipLabel">イントロを再生 (3秒)</span>
+              </button>
+            </div>
+
+            <!-- Clip Progress Bar -->
+            <div class="w-full max-w-xs mt-3 space-y-1">
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="clipProgressBar" class="h-full w-0 bg-gradient-to-r from-cyan-400 to-fuchsia-500 transition-none"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-400">
+                <span id="playbackStateText">再生ボタンを押してスタート</span>
+                <span id="clipDurationText">0.0s / 3.0s</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hint & Action Bar -->
+        <div class="px-4 py-3 bg-slate-900/80 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="extendHintBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-cyan-400"></i>
+              +2秒延長 (-20pt)
+            </button>
+            <button id="genreHintBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors">
+              <i data-lucide="tag" class="w-3.5 h-3.5 text-fuchsia-400"></i>
+              ジャンル (-15pt)
+            </button>
+          </div>
+          <div id="genreRevealBadge" class="hidden px-2.5 py-1 rounded-lg bg-fuchsia-500/15 border border-fuchsia-500/30 text-fuchsia-300 text-xs font-bold"></div>
+        </div>
+      </div>
+
+      <!-- 4-Choice Options -->
+      <div id="optionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+      <!-- Answer Reveal & Next Panel -->
+      <div id="answerRevealPanel" class="hidden glass-panel rounded-2xl p-4 sm:p-5 space-y-3 border-l-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div id="revealVerdict" class="text-sm font-black flex items-center gap-1.5"></div>
+            <div id="revealTrackTitle" class="text-base sm:text-lg font-extrabold text-white"></div>
+            <div id="revealTrackMeta" class="text-xs text-slate-400"></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <a id="revealYtLink" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-200 text-xs font-bold flex items-center gap-1.5 transition-colors">
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              YouTubeで開く
+            </a>
+            <button id="nextQuestionBtn" type="button" class="px-5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs sm:text-sm font-black flex items-center gap-1.5 transition-colors">
+              <span id="nextBtnLabel">次の問題へ</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500">
+          ※上のYouTubeプレイヤーのカバーを解除しました。そのままフル視聴も可能です。
+        </p>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: RESULT -->
+    <section id="resultScreen" class="hidden space-y-5">
+      <div class="glass-panel rounded-3xl p-6 sm:p-8 text-center space-y-5 neon-glow-cyan">
+        <div class="space-y-1">
+          <div class="text-xs font-bold uppercase tracking-widest text-cyan-400">Result</div>
+          <h2 class="text-2xl sm:text-3xl font-black text-white">お疲れさまでした！</h2>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-8 py-2">
+          <div class="w-24 h-24 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-fuchsia-500/20 border border-cyan-400/40 flex flex-col items-center justify-center">
+            <span class="text-[10px] font-bold text-slate-400 uppercase">Rank</span>
+            <span id="resultRank" class="text-4xl font-black text-cyan-300">S</span>
+          </div>
+          <div class="text-left space-y-1.5">
+            <div>
+              <span class="text-xs text-slate-400">合計スコア：</span>
+              <span id="resultScore" class="text-xl font-black text-white tabular-nums">0</span>
+            </div>
+            <div>
+              <span class="text-xs text-slate-400">正解数：</span>
+              <span id="resultAccuracy" class="text-sm font-bold text-emerald-400">0 / 0 (0%)</span>
+            </div>
+            <div>
+              <span class="text-xs text-slate-400">最大コンボ：</span>
+              <span id="resultMaxCombo" class="text-sm font-bold text-amber-400">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button id="playAgainBtn" type="button" class="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-500 text-slate-950 font-black text-sm hover:brightness-110 transition-all flex items-center gap-2">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            同じ設定でもう一度
+          </button>
+          <button id="backToSetupBtn" type="button" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition-colors">
+            設定画面へ戻る
+          </button>
+        </div>
+      </div>
+
+      <!-- Track History & Credits -->
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+          <i data-lucide="history" class="w-3.5 h-3.5 text-cyan-400"></i> 出題トラックの振り返り & クレジット
+        </h3>
+        <div id="resultHistoryList" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Verified NCS & Official Artist Track Dataset
+    const TRACKS = [
+      {
+        id: "TW9d8vYrVFQ",
+        artist: "Elektronomia",
+        title: "Sky High",
+        genre: "Progressive House",
+        channel: "NoCopyrightSounds",
+        dropStart: 45,
+        color: "#f97316"
+      },
+      {
+        id: "6FNHe3kf8_s",
+        artist: "Different Heaven",
+        title: "Nekozilla",
+        genre: "Electro",
+        channel: "NoCopyrightSounds",
+        dropStart: 42,
+        color: "#eab308"
+      },
+      {
+        id: "K4DyBUG242c",
+        artist: "Cartoon, Jéja",
+        title: "On & On (feat. Daniel Levi)",
+        genre: "Electronic Pop",
+        channel: "NoCopyrightSounds",
+        dropStart: 48,
+        color: "#ec4899"
+      },
+      {
+        id: "3nQNiWdeH2Q",
+        artist: "Janji",
+        title: "Heroes Tonight (feat. Johnning)",
+        genre: "Progressive House",
+        channel: "NoCopyrightSounds",
+        dropStart: 46,
+        color: "#f97316"
+      },
+      {
+        id: "x_OwcYTNbHs",
+        artist: "Jim Yosef",
+        title: "Firefly",
+        genre: "Progressive House",
+        channel: "NoCopyrightSounds",
+        dropStart: 50,
+        color: "#f97316"
+      },
+      {
+        id: "p7ZsBPK656s",
+        artist: "Disfigure",
+        title: "Blank",
+        genre: "Melodic Dubstep",
+        channel: "NoCopyrightSounds",
+        dropStart: 54,
+        color: "#3b82f6"
+      },
+      {
+        id: "J2X5mJ3HDYE",
+        artist: "DEAF KEV",
+        title: "Invincible",
+        genre: "Glitch Hop",
+        channel: "NoCopyrightSounds",
+        dropStart: 52,
+        color: "#22c55e"
+      },
+      {
+        id: "__CRWE-L45k",
+        artist: "Electro-Light",
+        title: "Symbolism",
+        genre: "Trap",
+        channel: "NoCopyrightSounds",
+        dropStart: 58,
+        color: "#ef4444"
+      },
+      {
+        id: "9iHM6X6uUH8",
+        artist: "Jim Yosef",
+        title: "Link",
+        genre: "House",
+        channel: "NoCopyrightSounds",
+        dropStart: 45,
+        color: "#f59e0b"
+      },
+      {
+        id: "vg95MYlTb3c",
+        artist: "Alan Walker",
+        title: "Fade",
+        genre: "Electro House",
+        channel: "Alan Walker",
+        dropStart: 60,
+        color: "#06b6d4"
+      },
+      {
+        id: "Y1Z3Q3O7IRE",
+        artist: "Tobu",
+        title: "Hope (Original Mix)",
+        genre: "Progressive House",
+        channel: "Tobu",
+        dropStart: 55,
+        color: "#f97316"
+      },
+      {
+        id: "lG6HVrrXup8",
+        artist: "Elektronomia",
+        title: "Sky High pt. II",
+        genre: "House",
+        channel: "NoCopyrightSounds",
+        dropStart: 45,
+        color: "#f59e0b"
+      }
+    ];
+
+    // App State
+    const state = {
+      settings: {
+        questionCount: 5,
+        baseDuration: 3,
+        mode: "intro" // "intro" | "drop"
+      },
+      sfxEnabled: true,
+      ytReady: false,
+      ytError: false,
+      player: null,
+      quizTracks: [],
+      currentIndex: 0,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      correctCount: 0,
+      history: [],
+      currentOptions: [],
+      currentDuration: 3,
+      extensionsUsed: 0,
+      genreHintUsed: false,
+      answered: false,
+      isPlayingClip: false,
+      questionTimeLeft: 20.0,
+      clipElapsed: 0,
+      clipStopTimer: null,
+      clipProgressRaf: null,
+      questionTimerInterval: null,
+      spectrumRaf: null,
+      audioCtx: null
+    };
+
+    // DOM Elements
+    const els = {
+      setupScreen: document.getElementById("setupScreen"),
+      playScreen: document.getElementById("playScreen"),
+      resultScreen: document.getElementById("resultScreen"),
+      ytStatusBadge: document.getElementById("ytStatusBadge"),
+      ytStatusDot: document.getElementById("ytStatusDot"),
+      ytStatusText: document.getElementById("ytStatusText"),
+      sfxToggleBtn: document.getElementById("sfxToggleBtn"),
+      sfxIconOn: document.getElementById("sfxIconOn"),
+      sfxIconOff: document.getElementById("sfxIconOff"),
+      quitToSetupBtn: document.getElementById("quitToSetupBtn"),
+      toastBox: document.getElementById("toastBox"),
+      trackPoolGrid: document.getElementById("trackPoolGrid"),
+      startGameBtn: document.getElementById("startGameBtn"),
+      questionCounter: document.getElementById("questionCounter"),
+      comboBadge: document.getElementById("comboBadge"),
+      comboText: document.getElementById("comboText"),
+      scoreDisplay: document.getElementById("scoreDisplay"),
+      timerDisplay: document.getElementById("timerDisplay"),
+      spoilerCover: document.getElementById("spoilerCover"),
+      spectrumCanvas: document.getElementById("spectrumCanvas"),
+      playClipBtn: document.getElementById("playClipBtn"),
+      playClipIcon: document.getElementById("playClipIcon"),
+      playClipLabel: document.getElementById("playClipLabel"),
+      clipProgressBar: document.getElementById("clipProgressBar"),
+      playbackStateText: document.getElementById("playbackStateText"),
+      clipDurationText: document.getElementById("clipDurationText"),
+      extendHintBtn: document.getElementById("extendHintBtn"),
+      genreHintBtn: document.getElementById("genreHintBtn"),
+      genreRevealBadge: document.getElementById("genreRevealBadge"),
+      optionsGrid: document.getElementById("optionsGrid"),
+      answerRevealPanel: document.getElementById("answerRevealPanel"),
+      revealVerdict: document.getElementById("revealVerdict"),
+      revealTrackTitle: document.getElementById("revealTrackTitle"),
+      revealTrackMeta: document.getElementById("revealTrackMeta"),
+      revealYtLink: document.getElementById("revealYtLink"),
+      nextQuestionBtn: document.getElementById("nextQuestionBtn"),
+      nextBtnLabel: document.getElementById("nextBtnLabel"),
+      resultRank: document.getElementById("resultRank"),
+      resultScore: document.getElementById("resultScore"),
+      resultAccuracy: document.getElementById("resultAccuracy"),
+      resultMaxCombo: document.getElementById("resultMaxCombo"),
+      resultHistoryList: document.getElementById("resultHistoryList"),
+      playAgainBtn: document.getElementById("playAgainBtn"),
+      backToSetupBtn: document.getElementById("backToSetupBtn")
+    };
+
+    // Toast Helper
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toastBox.textContent = msg;
+      els.toastBox.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toastBox.classList.add("hidden");
+      }, 3000);
+    }
+
+    // Web Audio API Sound Effects
+    function playSfx(type) {
+      if (!state.sfxEnabled) return;
+      try {
+        if (!state.audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          state.audioCtx = new AudioContextClass();
+        }
+        if (state.audioCtx.state === "suspended") {
+          state.audioCtx.resume();
+        }
+        const ctx = state.audioCtx;
+        const now = ctx.currentTime;
+
+        if (type === "correct") {
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.28);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.07);
+            osc.stop(now + idx * 0.07 + 0.3);
+          });
+        } else if (type === "wrong") {
+          [220, 175].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+            gain.gain.setValueAtTime(0.09, now + idx * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.12);
+            osc.stop(now + idx * 0.12 + 0.24);
+          });
+        } else if (type === "click") {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(660, now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        }
+      } catch (e) {
+        // Ignore audio context errors
+      }
+    }
+
+    // YouTube IFrame API Setup
+    function updateYtBadge(status, text) {
+      els.ytStatusBadge.classList.remove("hidden");
+      els.ytStatusText.textContent = text;
+      els.ytStatusDot.className = "w-2 h-2 rounded-full " + (
+        status === "ready" ? "bg-emerald-400" :
+        status === "error" ? "bg-red-400" : "bg-amber-400 animate-pulse"
+      );
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      try {
+        state.player = new YT.Player("ytPlayerMount", {
+          height: "100%",
+          width: "100%",
+          videoId: TRACKS[0].id,
+          playerVars: {
+            playsinline: 1,
+            controls: 1,
+            rel: 0,
+            modestbranding: 1
+          },
+          events: {
+            onReady: function () {
+              state.ytReady = true;
+              state.ytError = false;
+              updateYtBadge("ready", "YouTube再生OK");
+            },
+            onError: function () {
+              state.ytError = true;
+              updateYtBadge("error", "再生エラー");
+              if (!state.answered && !els.playScreen.classList.contains("hidden")) {
+                els.playbackStateText.textContent = "動画の読み込みに失敗しました";
+              }
+            }
+          }
+        });
+      } catch (e) {
+        state.ytError = true;
+        updateYtBadge("error", "API未接続");
+      }
+    };
+
+    function loadYouTubeApi() {
+      if (window.YT && window.YT.Player) {
+        window.onYouTubeIframeAPIReady();
+        return;
+      }
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      tag.onerror = function () {
+        state.ytError = true;
+        updateYtBadge("error", "YouTube接続不可");
+      };
+      document.head.appendChild(tag);
+    }
+
+    // Spectrum Canvas Animation
+    function startSpectrumLoop() {
+      cancelAnimationFrame(state.spectrumRaf);
+      const canvas = els.spectrumCanvas;
+      const ctx = canvas.getContext("2d");
+      let phase = 0;
+
+      function draw() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+            canvas.width = Math.floor(rect.width * dpr);
+            canvas.height = Math.floor(rect.height * dpr);
+          }
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          ctx.clearRect(0, 0, rect.width, rect.height);
+
+          const cx = rect.width / 2;
+          const cy = rect.height / 2;
+          const baseRadius = Math.min(cx, cy) * 0.56;
+          const bars = 44;
+          const activeColor = state.quizTracks[state.currentIndex]?.color || "#22d3ee";
+
+          phase += state.isPlayingClip ? 0.14 : 0.03;
+
+          // Outer glow ring
+          ctx.beginPath();
+          ctx.arc(cx, cy, baseRadius, 0, Math.PI * 2);
+          ctx.strokeStyle = state.isPlayingClip ? activeColor : "rgba(56, 189, 248, 0.35)";
+          ctx.lineWidth = state.isPlayingClip ? 3 : 1.5;
+          ctx.stroke();
+
+          // Spectrum Bars around circle
+          for (let i = 0; i < bars; i++) {
+            const angle = (i / bars) * Math.PI * 2 - Math.PI / 2;
+            const wave = state.isPlayingClip
+              ? (Math.sin(phase + i * 0.55) * 0.5 + 0.5) * 22 + Math.cos(phase * 1.7 - i * 0.3) * 8 + 6
+              : (Math.sin(phase + i * 0.4) * 0.5 + 0.5) * 5 + 2;
+
+            const r1 = baseRadius + 4;
+            const r2 = r1 + Math.max(2, wave);
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
+            ctx.lineTo(cx + Math.cos(angle) * r2, cy + Math.sin(angle) * r2);
+            ctx.strokeStyle = state.isPlayingClip ? "#22d3ee" : "rgba(148, 163, 184, 0.4)";
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = "round";
+            ctx.stroke();
+          }
+
+          // Center NCS label
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "900 16px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(state.isPlayingClip ? "PLAYING" : "NCS", cx, cy);
+
+          ctx.restore();
+        }
+        state.spectrumRaf = requestAnimationFrame(draw);
+      }
+      state.spectrumRaf = requestAnimationFrame(draw);
+    }
+
+    // Shuffle Utility
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Render Track Pool in Setup
+    function renderTrackPool() {
+      els.trackPoolGrid.innerHTML = TRACKS.map((t) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800/80">
+          <div class="truncate">
+            <span class="font-bold text-slate-200">${t.artist}</span>
+            <span class="text-slate-400"> - ${t.title}</span>
+          </div>
+          <span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300">${t.genre}</span>
+        </div>
+      `).join("");
+    }
+
+    // Switch Screens
+    function showScreen(name) {
+      els.setupScreen.classList.toggle("hidden", name !== "setup");
+      els.playScreen.classList.toggle("hidden", name !== "play");
+      els.resultScreen.classList.toggle("hidden", name !== "result");
+      els.quitToSetupBtn.classList.toggle("hidden", name !== "play");
+    }
+
+    // Stop any running playback timers
+    function clearPlaybackTimers() {
+      clearTimeout(state.clipStopTimer);
+      cancelAnimationFrame(state.clipProgressRaf);
+      state.isPlayingClip = false;
+      els.playClipBtn.disabled = false;
+      els.playClipLabel.textContent = `イントロを再生 (${state.currentDuration}秒)`;
+    }
+
+    function stopQuestionTimer() {
+      clearInterval(state.questionTimerInterval);
+    }
+
+    function pauseYtSafe() {
+      try {
+        if (state.player && typeof state.player.pauseVideo === "function") {
+          state.player.pauseVideo();
+        }
+      } catch (e) {}
+    }
+
+    // Start Quiz
+    function startQuiz() {
+      playSfx("click");
+      state.quizTracks = shuffleArray(TRACKS).slice(0, state.settings.questionCount);
+      state.currentIndex = 0;
+      state.score = 0;
+      state.combo = 0;
+      state.maxCombo = 0;
+      state.correctCount = 0;
+      state.history = [];
+      showScreen("play");
+      startSpectrumLoop();
+      loadQuestion();
+    }
+
+    // Load Current Question
+    function loadQuestion() {
+      clearPlaybackTimers();
+      stopQuestionTimer();
+      pauseYtSafe();
+
+      const track = state.quizTracks[state.currentIndex];
+      state.answered = false;
+      state.currentDuration = state.settings.baseDuration;
+      state.extensionsUsed = 0;
+      state.genreHintUsed = false;
+      state.questionTimeLeft = 20.0;
+
+      // Update UI
+      els.questionCounter.textContent = `Q ${state.currentIndex + 1} / ${state.quizTracks.length}`;
+      els.scoreDisplay.textContent = state.score.toLocaleString();
+      els.timerDisplay.textContent = "20.0s";
+      els.timerDisplay.className = "text-base font-black text-white tabular-nums";
+
+      if (state.combo >= 2) {
+        els.comboBadge.classList.remove("hidden");
+        els.comboBadge.classList.add("flex");
+        els.comboText.textContent = `${state.combo} COMBO`;
+      } else {
+        els.comboBadge.classList.add("hidden");
+        els.comboBadge.classList.remove("flex");
+      }
+
+      // Reset Spoiler Cover
+      els.spoilerCover.classList.remove("opacity-0", "pointer-events-none");
+      els.clipProgressBar.style.width = "0%";
+      els.playbackStateText.textContent = "再生ボタンを押してスタート";
+      els.clipDurationText.textContent = `0.0s / ${state.currentDuration.toFixed(1)}s`;
+      els.playClipLabel.textContent = `イントロを再生 (${state.currentDuration}秒)`;
+
+      // Reset Hints
+      els.extendHintBtn.disabled = false;
+      els.genreHintBtn.disabled = false;
+      els.genreRevealBadge.classList.add("hidden");
+      els.answerRevealPanel.classList.add("hidden");
+
+      // Cue YouTube video silently if ready
+      if (state.ytReady && state.player && typeof state.player.cueVideoById === "function") {
+        const startSec = state.settings.mode === "drop" ? track.dropStart : 0;
+        state.player.cueVideoById({ videoId: track.id, startSeconds: startSec });
+      }
+
+      // Build 4 options
+      const distractors = shuffleArray(TRACKS.filter((t) => t.id !== track.id)).slice(0, 3);
+      state.currentOptions = shuffleArray([track, ...distractors]);
+
+      els.optionsGrid.innerHTML = state.currentOptions.map((opt, idx) => `
+        <button type="button" data-track-id="${opt.id}" class="option-btn text-left p-3.5 sm:p-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-400/60 flex items-center gap-3 group">
+          <span class="w-7 h-7 shrink-0 rounded-lg bg-slate-800 group-hover:bg-cyan-500/20 border border-slate-700 group-hover:border-cyan-400/50 flex items-center justify-center text-xs font-black text-slate-300 group-hover:text-cyan-300">${idx + 1}</span>
+          <div class="min-w-0">
+            <div class="text-sm font-extrabold text-white truncate">${opt.title}</div>
+            <div class="text-xs text-slate-400 truncate">${opt.artist}</div>
+          </div>
+        </button>
+      `).join("");
+
+      els.optionsGrid.querySelectorAll(".option-btn").forEach((btn) => {
+        btn.addEventListener("click", () => handleAnswer(btn.dataset.trackId));
+      });
+
+      // Start Answer Countdown Timer
+      state.questionTimerInterval = setInterval(() => {
+        if (state.answered) return;
+        state.questionTimeLeft = Math.max(0, state.questionTimeLeft - 0.1);
+        els.timerDisplay.textContent = `${state.questionTimeLeft.toFixed(1)}s`;
+        if (state.questionTimeLeft <= 5.0) {
+          els.timerDisplay.className = "text-base font-black text-rose-400 tabular-nums";
+        }
+        if (state.questionTimeLeft <= 0) {
+          handleAnswer(null);
+        }
+      }, 100);
+    }
+
+    // Play Intro Clip via YouTube IFrame API
+    function playIntroClip() {
+      if (state.answered) return;
+      const track = state.quizTracks[state.currentIndex];
+      const startSec = state.settings.mode === "drop" ? track.dropStart : 0;
+
+      if (!state.ytReady || !state.player || typeof state.player.loadVideoById !== "function") {
+        showToast("YouTubeプレイヤーがまだ準備中、または接続できません。");
+        return;
+      }
+
+      clearPlaybackTimers();
+      state.isPlayingClip = true;
+      els.playClipBtn.disabled = true;
+      els.playClipLabel.textContent = "再生中...";
+      els.playbackStateText.textContent = state.settings.mode === "drop" ? "サビ付近を再生中..." : "イントロ再生中...";
+
+      try {
+        state.player.loadVideoById({
+          videoId: track.id,
+          startSeconds: startSec
+        });
+        state.player.playVideo();
+      } catch (e) {
+        showToast("再生の開始に失敗しました。もう一度お試しください。");
+        clearPlaybackTimers();
+        return;
+      }
+
+      const durationMs = state.currentDuration * 1000;
+      const startedAt = performance.now();
+
+      function updateProgress(now) {
+        if (!state.isPlayingClip) return;
+        const elapsed = Math.min(durationMs, now - startedAt);
+        const pct = (elapsed / durationMs) * 100;
+        els.clipProgressBar.style.width = `${pct}%`;
+        els.clipDurationText.textContent = `${(elapsed / 1000).toFixed(1)}s / ${state.currentDuration.toFixed(1)}s`;
+        if (elapsed < durationMs) {
+          state.clipProgressRaf = requestAnimationFrame(updateProgress);
+        }
+      }
+      state.clipProgressRaf = requestAnimationFrame(updateProgress);
+
+      state.clipStopTimer = setTimeout(() => {
+        pauseYtSafe();
+        clearPlaybackTimers();
+        els.clipProgressBar.style.width = "100%";
+        els.clipDurationText.textContent = `${state.currentDuration.toFixed(1)}s / ${state.currentDuration.toFixed(1)}s`;
+        els.playbackStateText.textContent = "再生終了（もう一度聴くこともできます）";
+      }, durationMs);
+    }
+
+    // Handle User Answer or Timeout
+    function handleAnswer(selectedId) {
+      if (state.answered) return;
+      state.answered = true;
+      clearPlaybackTimers();
+      stopQuestionTimer();
+
+      const track = state.quizTracks[state.currentIndex];
+      const isCorrect = selectedId === track.id;
+      const isTimeout = selectedId === null;
+
+      let gained = 0;
+      if (isCorrect) {
+        state.correctCount += 1;
+        state.combo += 1;
+        state.maxCombo = Math.max(state.maxCombo, state.combo);
+        const timeBonus = Math.round(state.questionTimeLeft * 5);
+        const hintPenalty = state.extensionsUsed * 20 + (state.genreHintUsed ? 15 : 0);
+        const comboBonus = (state.combo - 1) * 15;
+        gained = Math.max(20, 100 + timeBonus + comboBonus - hintPenalty);
+        state.score += gained;
+        playSfx("correct");
+      } else {
+        state.combo = 0;
+        playSfx("wrong");
+      }
+
+      state.history.push({
+        track,
+        selectedId,
+        isCorrect,
+        gained
+      });
+
+      els.scoreDisplay.textContent = state.score.toLocaleString();
+
+      // Style option buttons
+      els.optionsGrid.querySelectorAll(".option-btn").forEach((btn) => {
+        btn.disabled = true;
+        const id = btn.dataset.trackId;
+        if (id === track.id) {
+          btn.className = "option-btn text-left p-3.5 sm:p-4 rounded-2xl bg-emerald-500/20 border-2 border-emerald-400 flex items-center gap-3";
+        } else if (id === selectedId) {
+          btn.className = "option-btn text-left p-3.5 sm:p-4 rounded-2xl bg-rose-500/20 border-2 border-rose-500 flex items-center gap-3";
+        } else {
+          btn.className = "option-btn text-left p-3.5 sm:p-4 rounded-2xl bg-slate-900/40 border border-slate-800 opacity-50 flex items-center gap-3";
+        }
+      });
+
+      // Reveal YouTube Player
+      els.spoilerCover.classList.add("opacity-0", "pointer-events-none");
+
+      // Show Answer Reveal Panel
+      els.answerRevealPanel.classList.remove("hidden", "border-emerald-400", "border-rose-500");
+      els.answerRevealPanel.classList.add(isCorrect ? "border-emerald-400" : "border-rose-500");
+
+      if (isCorrect) {
+        els.revealVerdict.innerHTML = `<span class="text-emerald-400">正解！ +${gained} pt</span>`;
+      } else if (isTimeout) {
+        els.revealVerdict.innerHTML = `<span class="text-rose-400">時間切れ！</span>`;
+      } else {
+        els.revealVerdict.innerHTML = `<span class="text-rose-400">不正解...</span>`;
+      }
+
+      els.revealTrackTitle.textContent = `${track.artist} - ${track.title}`;
+      els.revealTrackMeta.textContent = `Genre: ${track.genre}  |  Channel: ${track.channel}`;
+      els.revealYtLink.href = `https://www.youtube.com/watch?v=${track.id}`;
+      els.nextBtnLabel.textContent = state.currentIndex + 1 >= state.quizTracks.length ? "結果を見る" : "次の問題へ";
+
+      els.extendHintBtn.disabled = true;
+      els.genreHintBtn.disabled = true;
+    }
+
+    // Show Result Screen
+    function showResults() {
+      cancelAnimationFrame(state.spectrumRaf);
+      pauseYtSafe();
+      showScreen("result");
+
+      const total = state.quizTracks.length;
+      const pct = total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
+      let rank = "C";
+      if (pct >= 90) rank = "S";
+      else if (pct >= 70) rank = "A";
+      else if (pct >= 50) rank = "B";
+
+      els.resultRank.textContent = rank;
+      els.resultScore.textContent = `${state.score.toLocaleString()} pt`;
+      els.resultAccuracy.textContent = `${state.correctCount} / ${total} (${pct}%)`;
+      els.resultMaxCombo.textContent = `${state.maxCombo} COMBO`;
+
+      els.resultHistoryList.innerHTML = state.history.map((item, idx) => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/75 border border-slate-800">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-black ${item.isCorrect ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"}">
+              ${item.isCorrect ? "○" : "×"}
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-bold text-white truncate">Q${idx + 1}. ${item.track.artist} - ${item.track.title}</div>
+              <div class="text-[11px] text-slate-400">${item.track.genre} · ${item.track.channel}</div>
+            </div>
+          </div>
+          <a href="https://www.youtube.com/watch?v=${item.track.id}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300 transition-colors">
+            聴く
+          </a>
+        </div>
+      `).join("");
+
+      if ((rank === "S" || rank === "A") && typeof confetti === "function") {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      }
+    }
+
+    // Event Listeners Setup
+    document.querySelectorAll(".setting-count-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playSfx("click");
+        state.settings.questionCount = Number(btn.dataset.count);
+        document.querySelectorAll(".setting-count-btn").forEach((b) => {
+          const active = b === btn;
+          b.className = `setting-count-btn py-2 rounded-lg text-xs font-bold ${active ? "bg-cyan-500 text-slate-950" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`;
+        });
+      });
+    });
+
+    document.querySelectorAll(".setting-duration-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playSfx("click");
+        state.settings.baseDuration = Number(btn.dataset.duration);
+        document.querySelectorAll(".setting-duration-btn").forEach((b) => {
+          const active = b === btn;
+          b.className = `setting-duration-btn py-2 rounded-lg text-xs font-bold ${active ? "bg-cyan-500 text-slate-950" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`;
+        });
+      });
+    });
+
+    document.querySelectorAll(".setting-mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playSfx("click");
+        state.settings.mode = btn.dataset.mode;
+        document.querySelectorAll(".setting-mode-btn").forEach((b) => {
+          const active = b === btn;
+          b.className = `setting-mode-btn py-2 rounded-lg text-xs font-bold ${active ? "bg-cyan-500 text-slate-950" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`;
+        });
+      });
+    });
+
+    els.sfxToggleBtn.addEventListener("click", () => {
+      state.sfxEnabled = !state.sfxEnabled;
+      els.sfxIconOn.classList.toggle("hidden", !state.sfxEnabled);
+      els.sfxIconOff.classList.toggle("hidden", state.sfxEnabled);
+      showToast(state.sfxEnabled ? "効果音 ON" : "効果音 OFF");
+    });
+
+    els.startGameBtn.addEventListener("click", startQuiz);
+    els.playClipBtn.addEventListener("click", playIntroClip);
+
+    els.extendHintBtn.addEventListener("click", () => {
+      if (state.answered || state.extensionsUsed >= 2) return;
+      playSfx("click");
+      state.extensionsUsed += 1;
+      state.currentDuration += 2;
+      els.playClipLabel.textContent = `イントロを再生 (${state.currentDuration}秒)`;
+      els.clipDurationText.textContent = `0.0s / ${state.currentDuration.toFixed(1)}s`;
+      if (state.extensionsUsed >= 2) {
+        els.extendHintBtn.disabled = true;
+      }
+      showToast(`再生時間を ${state.currentDuration}秒 に延長しました`);
+    });
+
+    els.genreHintBtn.addEventListener("click", () => {
+      if (state.answered || state.genreHintUsed) return;
+      playSfx("click");
+      state.genreHintUsed = true;
+      els.genreHintBtn.disabled = true;
+      const track = state.quizTracks[state.currentIndex];
+      els.genreRevealBadge.textContent = `Genre: ${track.genre}`;
+      els.genreRevealBadge.classList.remove("hidden");
+    });
+
+    els.nextQuestionBtn.addEventListener("click", () => {
+      playSfx("click");
+      if (state.currentIndex + 1 >= state.quizTracks.length) {
+        showResults();
+      } else {
+        state.currentIndex += 1;
+        loadQuestion();
+      }
+    });
+
+    els.quitToSetupBtn.addEventListener("click", () => {
+      clearPlaybackTimers();
+      stopQuestionTimer();
+      cancelAnimationFrame(state.spectrumRaf);
+      pauseYtSafe();
+      showScreen("setup");
+    });
+
+    els.playAgainBtn.addEventListener("click", startQuiz);
+    els.backToSetupBtn.addEventListener("click", () => {
+      playSfx("click");
+      showScreen("setup");
+    });
+
+    // Keyboard Shortcuts (1-4 to answer, Enter/Space for next)
+    document.addEventListener("keydown", (e) => {
+      if (els.playScreen.classList.contains("hidden")) return;
+      if (!state.answered && ["1", "2", "3", "4"].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (state.currentOptions[idx]) {
+          handleAnswer(state.currentOptions[idx].id);
+        }
+      } else if (state.answered && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        els.nextQuestionBtn.click();
+      }
+    });
+
+    // Init
+    window.addEventListener("DOMContentLoaded", () => {
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+      renderTrackPool();
+      loadYouTubeApi();
+    });
+  </script>
+</body>
+</html>
